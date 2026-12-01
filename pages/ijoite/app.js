@@ -1,6 +1,7 @@
-
-/* 페이지: 플러스원(pages/ijoite/index.html)
-   맡은 기능: NASA APOD 우주 사진 가져오기 */
+/* 페이지: 플러스원(pages/ijoite/index.html)   만든 사람: 박희성(ijoite)
+   맡은 기능: 플러스원 페이지(쓰는 API: NASA APOD, 키 이름: NASA_KEY)
+   수업 밖 문법: 없음(있으면 그 줄 위에 // 출처: 주석)
+   생성형 AI 사용 기록: 내 사이트 README.md의 생성형 AI 사용 내역 참고 */
 
 // stripHTML : HTML 태그를 제거하고 순수한 글자만 추출
 function stripHTML(html) {
