@@ -69,6 +69,7 @@ function renderApod(items) {
 
 
 // loadApod : 날짜가 없으면 랜덤 5장, 날짜가 있으면 해당 날짜 1장
+
 async function loadApod(dateStr) {
   const result = document.getElementById("result");
   const key = getKey("NASA_KEY");
@@ -81,15 +82,21 @@ async function loadApod(dateStr) {
   setState(result, "loading", "우주 사진을 불러오는 중입니다.");
 
   try {
-    // 새로운 NASA APOD API 주소
-    let url = "https://science.nasa.gov/wp-json/wp/v2/apod-basic?api_key="
-      + encodeURIComponent(key);
+    let url = "";
 
-    // 날짜가 있으면 해당 날짜 조회
     if (dateStr) {
-      url += "&date=" + encodeURIComponent(dateStr);
+      // 날짜 조회: YYYY-MM-DD를 YYMMDD로 변환
+      const nasaDate = dateStr.substring(2).replace(/-/g, "");
+
+      url = "https://science.nasa.gov/wp-json/wp/v2/apod-basic/"
+        + nasaDate
+        + "?api_key=" + encodeURIComponent(key);
+
     } else {
-      url += "&page=1&per_page=25";
+      // 랜덤 조회: 최근 사진 25장 가져오기
+      url = "https://science.nasa.gov/wp-json/wp/v2/apod-basic"
+        + "?api_key=" + encodeURIComponent(key)
+        + "&page=1&per_page=25";
     }
 
     const data = await fetchJSON(url);
@@ -97,13 +104,14 @@ async function loadApod(dateStr) {
     // API 응답을 배열 형태로 통일
     let items = Array.isArray(data) ? data : [data];
 
-    // 랜덤 조회일 때만 사진을 무작위로 섞어서 5장 선택
     if (!dateStr) {
+      // 랜덤 조회일 때만 사진 순서 섞기
       for (let i = items.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [items[i], items[j]] = [items[j], items[i]];
       }
 
+      // 랜덤 사진은 5장만 표시
       items = items.slice(0, 5);
     }
 
