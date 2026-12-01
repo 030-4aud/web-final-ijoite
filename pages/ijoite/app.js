@@ -1,29 +1,88 @@
-/* 페이지: 플러스원(pages/내아이디/index.html)   만든 사람: 이름(GitHub 아이디)
-   맡은 기능: 플러스원 페이지(쓰는 API: API 이름, 키 이름)
+/* 페이지: 플러스원(pages/ijoite/index.html)   만든 사람: 박희성(ijoite)
+   맡은 기능: 플러스원 페이지(쓰는 API: NASA APOD, 키 이름: NASA_KEY)
    수업 밖 문법: 없음(있으면 그 줄 위에 // 출처: 주석)
-   생성형 AI 사용 기록: 없음 / 있으면 내 사이트 README.md의 생성형 AI 사용 내역에 */
+   생성형 AI 사용 기록: 내 사이트 README.md의 생성형 AI 사용 내역 참고 */
 
-// app.js : 키가 필요한 API를 불러와 결과 칸에 넣기(4단계). 주석을 따라 여러분이 채웁니다
-async function loadPlusOne() {
+// renderApod : 우주 사진 배열 ⇒ 결과 칸에 카드 생성
+function renderApod(items) {
   const result = document.getElementById("result");
-  const key = getKey("DATA_GO_KR_KEY");   // 내 폴더 keys.js의 키(내 API의 키 이름으로 바꿈. 대문자와 밑줄, _KEY로 끝냄)
-  if (key === "") {
-    setState(result, "error", "이 폴더의 keys.js에 DATA_GO_KR_KEY가 없습니다");
+  if (!items || items.length === 0) {
+    result.innerHTML = "";
+    setState(result, "empty", "표시할 우주 사진이 없습니다.");
     return;
   }
-  setState(result, "loading", "불러오는 중입니다.");
+
+  let html = "";
+  for (const item of items) {
+    // NASA APOD는 간혹 이미지 대신 유튜브 영상(video)을 반환하므로 구분해서 처리
+    let mediaHtml = "";
+    if (item.media_type === "image" && item.url) {
+      mediaHtml = `<img class="apod-media" src="${escapeHTML(item.url)}" alt="${escapeHTML(item.title)}">`;
+    } else if (item.url) {
+      mediaHtml = `
+        <div class="apod-video">
+          <a href="${escapeHTML(item.url)}" target="_blank" rel="noopener">영상 콘텐츠 보러 가기 ↗</a>
+        </div>`;
+    } else {
+      mediaHtml = `<div class="apod-video">미리보기 이미지가 없습니다.</div>`;
+    }
+
+    html += `
+      <article class="apod-card">
+        ${mediaHtml}
+        <div class="apod-body">
+          <h2>${escapeHTML(item.title || "제목 없음")}</h2>
+          <p class="apod-date">${escapeHTML(item.date || "날짜 정보 없음")}</p>
+          <p class="apod-desc">${escapeHTML(item.explanation || "설명이 없습니다.")}</p>
+        </div>
+      </article>`;
+  }
+
+  result.innerHTML = html;
+  setState(result, "done", "");
+}
+
+// loadApod : 날짜가 비어 있으면 랜덤 5장, 날짜가 있으면 해당 날짜 1장 불러오기
+async function loadApod(dateStr) {
+  const result = document.getElementById("result");
+  const key = getKey("NASA_KEY");
+  if (key === "") {
+    setState(result, "error", "이 폴더의 keys.js에 NASA_KEY가 없습니다");
+    return;
+  }
+
+  setState(result, "loading", "우주 사진을 불러오는 중입니다.");
   try {
-    // 1. 주소 조립: 키는 위의 key를 넣고(공공데이터포털은 Encoding 키 그대로), 입력값은 encodeURIComponent로 감쌉니다.
-    //    예(공공데이터포털 TourAPI 대전 관광지, 요청 값은 활용가이드 최신판에서 확인):
-    //    const url = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2?serviceKey=" + key +
-    //      "&MobileOS=ETC&MobileApp=Web&_type=json&numOfRows=10&pageNo=1&areaCode=3";
-    // 2. 불러오기: const data = await fetchJSON(url);  (XML만 주는 API는 fetchXML(url, "item"))
-    // 3. 응답 경로 찾기: console.log(data)로 펼쳐 보며 화면에 쓸 값의 경로를 찾습니다(예: data.response.body.items.item).
-    // 4. 화면에 넣기: setState(result, "done", "") 뒤 값을 result에 넣습니다(HTML로 넣을 때는 escapeHTML).
-    //    0건이면 setState(result, "empty", "찾은 결과가 없습니다.")
-    setState(result, "empty", "아직 만들지 않았습니다(app.js의 4단계 주석을 따라 채웁니다).");   // 다 만들면 이 줄을 지움
+    let url = "https://api.nasa.gov/planetary/apod?api_key=" + encodeURIComponent(key) + "&count=5";
+    if (dateStr) {
+      url = "https://api.nasa.gov/planetary/apod?api_key=" + encodeURIComponent(key) + "&date=" + encodeURIComponent(dateStr);
+    }
+
+    const data = await fetchJSON(url);
+    // 날짜 조회는 객체 1건, 랜덤 조회는 배열을 반환하므로 배열 형태로 통일
+    const items = Array.isArray(data) ? data : [data];
+    renderApod(items);
   } catch (err) {
-    setState(result, "error", "불러오지 못했습니다(" + err.message + ")");
+    result.innerHTML = "";
+    setState(result, "error", "우주 사진을 불러오지 못했습니다(" + err.message + ")");
   }
 }
-loadPlusOne();
+
+// 날짜 조회 버튼 클릭 이벤트
+document.getElementById("loadDate").addEventListener("click", () => {
+  const dateStr = document.getElementById("dateInput").value;
+  if (dateStr === "") {
+    loadApod("");
+  } else {
+    loadApod(dateStr);
+  }
+});
+
+// 랜덤 5장 버튼 클릭 이벤트
+document.getElementById("loadRandom").addEventListener("click", () => {
+  document.getElementById("dateInput").value = "";
+  loadApod("");
+});
+
+// 처음 열 때 랜덤 우주 사진 5장 불러오기
+loadApod("");
