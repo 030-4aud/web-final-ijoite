@@ -18,8 +18,8 @@
 ## 사용 API
 | API | 제공기관 | 대표 요청 주소(키 자리는 KEY) | 키 이름 | 쓰는 페이지 |
 |---|---|---|---|---|
-| TMDB | | | TMDB_KEY | 보드, 상세, 박스오피스(포스터) |
-| KOBIS | 영화진흥위원회 | | KOBIS_KEY | 박스오피스 |
+| TMDB | | https://api.themoviedb.org/3/search/movie?api_key=KEY&language=ko-KR&query= | TMDB_KEY | 보드, 상세, 박스오피스(포스터) |
+| KOBIS | 영화진흥위원회 | https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json?key=KEY&targetDt= | KOBIS_KEY | 박스오피스 |
 | APOD | NASA | `https://api.nasa.gov/planetary/apod?api_key=KEY&count=5` | NASA_KEY | 플러스원 |
 
 ## 기능 확인표
